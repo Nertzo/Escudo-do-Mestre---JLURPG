@@ -1,24 +1,102 @@
 * { box-sizing: border-box; }
 
+/* ---------- Cores dos temas ---------- */
+/* Tema Claro (padrão). A ficha do PDF usa sempre estas cores, mesmo no Tema Escuro. */
+:root,
+.pdf-ficha {
+  --fundo: #f4f4f4;
+  --texto: #222;
+  --texto-suave: #666;
+  --texto-medio: #555;
+  --superficie: #fff;          /* boxes, campos, botões */
+  --superficie-2: #fafafa;     /* itens das listas, valores */
+  --hover: #eee;
+  --borda: #ccc;
+  --borda-suave: #ddd;
+  --borda-campo: #bbb;
+  --borda-botao: #888;
+  --contraste: #333;           /* botões escuros / bordas fortes */
+  --contraste-texto: #fff;
+  --perigo-fundo: #fdd;
+  --destaque: #6a5acd;
+  --destaque-fundo: #f1effc;
+  --erro: #b00020;
+  --relogio: #b3261e;
+  --cabecalho: #333;
+  color-scheme: light;
+}
+
+/* Tema Escuro */
+:root.tema-escuro {
+  --fundo: #16171b;
+  --texto: #e6e6e6;
+  --texto-suave: #a0a4ad;
+  --texto-medio: #b5b9c1;
+  --superficie: #24262c;
+  --superficie-2: #2b2e35;
+  --hover: #353841;
+  --borda: #3d414a;
+  --borda-suave: #363942;
+  --borda-campo: #50545e;
+  --borda-botao: #6a6e78;
+  --contraste: #e6e6e6;
+  --contraste-texto: #16171b;
+  --perigo-fundo: #4a2328;
+  --destaque: #9d8ff0;
+  --destaque-fundo: #2e2a4a;
+  --erro: #ff6b81;
+  --relogio: #e0483e;
+  --cabecalho: #0d0e11;
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  background: #f4f4f4;
-  color: #222;
+  background: var(--fundo);
+  color: var(--texto);
 }
 
+/* ---------- Cabeçalho ---------- */
 header {
-  background: #333;
+  background: var(--cabecalho);
   color: #fff;
   padding: 12px 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
-nav { display: flex; gap: 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn-engrenagem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.btn-engrenagem:hover { border-color: #fff; }
+.btn-engrenagem svg { transition: transform 0.3s; }
+.btn-engrenagem:hover svg { transform: rotate(45deg); }
+
+.nav-btn {
+  padding: 8px 14px;
+  font: inherit;
+  border: 1px solid var(--contraste);
+  background: transparent;
+  color: var(--contraste);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.nav-btn.ativo { background: var(--contraste); color: var(--contraste-texto); }
 
 /* ---------- Sessões (botões do cabeçalho) ---------- */
 .secao-btn {
@@ -34,51 +112,111 @@ nav { display: flex; gap: 8px; }
 }
 .secao-btn.ativo { background: #fff; color: #333; }
 
+@media (max-width: 520px) {
+  header { padding: 10px; gap: 6px; flex-wrap: nowrap; }
+  .nav-secoes { flex-wrap: nowrap; gap: 6px; }
+  .secao-btn { padding: 6px 10px; font-size: 0.95rem; white-space: nowrap; }
+  .btn-engrenagem { flex: none; width: 34px; height: 34px; }
+}
+
 .secao { display: none; }
 .secao.ativa { display: block; }
 
-/* Abas Criação de Ficha / Ficha Final, dentro de Ameaças */
+/* Abas Criação de Ficha / Ficha Final, dentro da Galeria de Vilões */
 .nav-paginas { margin-bottom: 8px; }
-.nav-paginas .nav-btn { border-color: #333; color: #333; }
-.nav-paginas .nav-btn.ativo { background: #333; color: #fff; }
 
-.nav-btn {
-  padding: 8px 14px;
-  border: 1px solid #fff;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  border-radius: 4px;
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+/* ---------- Escudo do Mestre ---------- */
+.escudo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0 24px;
 }
+.escudo-btn {
+  min-width: 140px;
+  padding: 14px 20px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+}
+.escudo-btn:hover { background: var(--hover); }
+.escudo-btn.ativo { background: var(--contraste); color: var(--contraste-texto); border-color: var(--contraste); }
 
-.nav-btn.ativo { background: #fff; color: #333; }
+.painel-vazio { text-align: center; color: var(--texto-suave); padding: 24px 0; }
+.painel-titulo { margin: 0 0 12px; }
 
-main { max-width: 800px; margin: 0 auto; padding: 16px; }
+/* Resumo das Ameaças salvas */
+.resumo-ameacas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.resumo-ameaca {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--destaque);
+  border-radius: 6px;
+  padding: 12px;
+}
+.resumo-ameaca h3 { margin: 0 0 4px; font-size: 1.15rem; }
+.resumo-tier { color: var(--destaque); font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; }
+.resumo-determinacao { margin-bottom: 8px; }
+.resumo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.resumo-stat {
+  background: var(--superficie-2);
+  border: 1px solid var(--borda-suave);
+  border-radius: 4px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.resumo-stat-rotulo { display: block; font-size: 0.75rem; color: var(--texto-suave); }
+.resumo-stat-valor { display: block; font-weight: 700; font-size: 1.05rem; }
 
+/* ---------- Topo das páginas ---------- */
 .topo-pagina {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
 .btn-topo {
   padding: 8px 14px;
   font: inherit;
   cursor: pointer;
-  border: 1px solid #333;
+  border: 1px solid var(--contraste);
   border-radius: 4px;
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.btn-topo:hover { background: #333; color: #fff; }
+.btn-topo:hover { background: var(--contraste); color: var(--contraste-texto); }
 .btn-topo:disabled { opacity: 0.5; cursor: wait; }
 
-.acoes-topo { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.topo-pagina { flex-wrap: wrap; margin-bottom: 8px; }
-.topo-pagina h2 { margin-bottom: 2px; }
-.status-ficha { font-size: 0.85rem; color: #666; min-height: 1.2em; }
+/* Botão "i" (Informações) */
+.btn-info {
+  width: 38px;
+  padding: 8px 0;
+  border-radius: 50%;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+}
 
-/* ---------- Janela "Fichas Salvas" ---------- */
+.acoes-topo { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.topo-pagina h2 { margin-bottom: 2px; }
+.status-ficha { font-size: 0.85rem; color: var(--texto-suave); min-height: 1.2em; }
+
+/* ---------- Janelas (Fichas Salvas, Configurações, Informações) ---------- */
 .janela-fundo {
   position: fixed;
   inset: 0;
@@ -89,9 +227,11 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
   justify-content: center;
   padding: 60px 16px 16px;
 }
+.janela-fundo-70 { background: rgba(0, 0, 0, 0.7); }
 .janela-fundo[hidden] { display: none; }
 .janela {
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
   border-radius: 6px;
   width: 100%;
   max-width: 520px;
@@ -103,10 +243,51 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
 .janela-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .janela-topo h3 { margin: 0; }
 .janela-topo .btn-remover { padding: 2px 12px; }
-.dica-fichas { font-size: 0.85rem; color: #666; margin: 6px 0 12px; }
+.dica-fichas { font-size: 0.85rem; color: var(--texto-suave); margin: 6px 0 12px; }
+.info-conteudo { margin-top: 8px; }
 
+/* Configurações */
+.config-grupo { margin-top: 16px; }
+.config-grupo h4 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 1rem;
+}
+.config-opcao { padding-left: 8px; }
+.config-rotulo { font-weight: 600; margin-bottom: 8px; }
+.interruptores { display: flex; flex-direction: column; gap: 10px; padding-left: 8px; }
+
+/* Interruptor (switch) */
+.interruptor { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor-trilho {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--borda-campo);
+  transition: background 0.2s;
+}
+.interruptor-trilho::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.interruptor input:checked + .interruptor-trilho { background: var(--destaque); }
+.interruptor input:checked + .interruptor-trilho::after { transform: translateX(18px); }
+.interruptor input:focus-visible + .interruptor-trilho { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
+/* Lista de Fichas Salvas */
 .lista-fichas { list-style: none; margin: 0; padding: 0; }
-.lista-fichas-vazia { color: #666; padding: 12px 0; }
+.lista-fichas-vazia { color: var(--texto-suave); padding: 12px 0; }
 .item-ficha {
   display: flex;
   gap: 6px;
@@ -123,24 +304,48 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
   font: inherit;
   text-align: left;
   cursor: pointer;
-  border: 1px solid #ccc;
+  border: 1px solid var(--borda);
   border-radius: 4px;
-  background: #fafafa;
+  background: var(--superficie-2);
+  color: var(--texto);
 }
-.item-ficha-abrir:hover { background: #eee; }
-.item-ficha-atual .item-ficha-abrir { border-color: #6a5acd; background: #f1effc; }
+.item-ficha-abrir:hover { background: var(--hover); }
+.item-ficha-atual .item-ficha-abrir { border-color: var(--destaque); background: var(--destaque-fundo); }
 .item-ficha-nome { font-weight: 600; }
-.item-ficha-tier { color: #555; white-space: nowrap; }
+.item-ficha-tier { color: var(--texto-medio); white-space: nowrap; }
 .btn-icone {
   width: 42px;
   font-size: 1.1rem;
   cursor: pointer;
-  border: 1px solid #888;
+  border: 1px solid var(--borda-botao);
   border-radius: 4px;
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.btn-icone:hover { background: #eee; }
-.btn-icone-excluir:hover { background: #fdd; }
+.btn-icone:hover { background: var(--hover); }
+.btn-icone-excluir:hover { background: var(--perigo-fundo); }
+
+/* ---------- Disposição das Box ---------- */
+/* Grade de 6 colunas: Box 1, 2 e Atributos lado a lado (3x1); Condição embaixo;
+   Ataques/Poderes/Conhecimentos/Habilidades em 2x2; Relógio do Juízo Final no fim. */
+.layout-ficha {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.layout-ficha > .box { grid-column: span 6; margin-bottom: 0; }
+.layout-ficha > .col-terco { grid-column: span 2; }
+.layout-ficha > .col-metade { grid-column: span 3; }
+
+@media (max-width: 900px) {
+  .layout-ficha > .col-terco,
+  .layout-ficha > .col-metade { grid-column: span 6; }
+}
+/* O PDF tem largura fixa: mantém sempre as 3 Box lado a lado na página 1. */
+.pdf-ficha.layout-ficha > .col-terco { grid-column: span 2 !important; }
+.pdf-ficha .col-terco .campo strong,
+.pdf-ficha .col-terco .campo label { font-size: 0.8rem; }
 
 /* ---------- PDF ---------- */
 /* Versão da ficha montada só para o PDF (sem campos de formulário) */
@@ -154,8 +359,10 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
   color: #222;
   font-family: system-ui, sans-serif;
 }
-.pdf-ficha .grade-3 { grid-template-columns: repeat(3, 1fr) !important; }
+.pdf-ficha.layout-ficha { gap: 10px; margin-bottom: 0; }
+.pdf-ficha > h1 { grid-column: 1 / -1; }
 .pdf-ficha .box:last-child { margin-bottom: 0; }
+.pdf-ficha button { display: none !important; }
 
 /* Durante a geração: a ficha do PDF fica presa no canto superior esquerdo
    (coberta pelo aviso), para a captura não depender do tamanho da janela. */
@@ -173,7 +380,7 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f4f4f4;
+  background: var(--fundo);
   font-size: 1.3rem;
   font-weight: 600;
 }
@@ -182,16 +389,22 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
 
 /* Impressão (alternativa quando o gerador de PDF não carrega) */
 @media print {
-  header, .nav-paginas, #secao-escudo, .btn-topo, #pagina-criacao { display: none !important; }
-  #secao-ameacas { display: block !important; }
-  #pagina-ficha { display: block !important; }
+  :root.tema-escuro {
+    --fundo: #fff; --texto: #222; --texto-suave: #666; --texto-medio: #555;
+    --superficie: #fff; --superficie-2: #fafafa; --borda: #ccc; --borda-suave: #ddd;
+    --borda-campo: #bbb; --destaque: #6a5acd; --relogio: #b3261e;
+    color-scheme: light;
+  }
+  header, .nav-paginas, #secao-escudo, .btn-topo, #pagina-criacao,
+  #pagina-ficha button { display: none !important; }
+  #secao-galeria, #pagina-ficha { display: block !important; }
   body { background: #fff; }
   .box, .entrada { break-inside: avoid; }
 }
 
 /* Seleção ainda em "Selecione uma Opção" */
-select.vazio { color: #888; }
-select.vazio option { color: #222; }
+select.vazio { color: var(--texto-suave); }
+select.vazio option { color: var(--texto); }
 
 .pagina { display: none; }
 .pagina.ativa { display: block; }
@@ -207,8 +420,10 @@ select.vazio option { color: #222; }
   width: 100%;
   padding: 8px;
   font: inherit;
-  border: 1px solid #bbb;
+  border: 1px solid var(--borda-campo);
   border-radius: 4px;
+  background: var(--superficie);
+  color: var(--texto);
 }
 
 .campo textarea { resize: vertical; }
@@ -216,8 +431,8 @@ select.vazio option { color: #222; }
 .valor {
   min-height: 1.6em;
   padding: 8px;
-  background: #fff;
-  border: 1px solid #ddd;
+  background: var(--superficie);
+  border: 1px solid var(--borda-suave);
   border-radius: 4px;
   white-space: pre-wrap;
   word-wrap: break-word;
@@ -227,25 +442,28 @@ select.vazio option { color: #222; }
 
 /* ---------- Boxes ---------- */
 .box {
-  background: #fff;
-  border: 1px solid #ccc;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
   border-radius: 6px;
   padding: 12px;
   margin-bottom: 16px;
 }
 
 .box .campo:last-child { margin-bottom: 0; }
-.box .valor { background: #fafafa; }
+.box .valor { background: var(--superficie-2); }
 
 .grade-2,
-.grade-3 { display: grid; gap: 12px; }
-.grade-2 { grid-template-columns: repeat(2, 1fr); }
-.grade-3 { grid-template-columns: repeat(3, 1fr); }
+.grade-3 { display: grid; gap: 12px; align-content: start; }
+.grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grade-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grade-2 .campo,
 .grade-3 .campo { margin-bottom: 0; }
+/* Rótulos que quebram linha não desalinham as caixas lado a lado */
+.grade-2 .campo,
+.grade-3 .campo { display: flex; flex-direction: column; justify-content: flex-end; }
 
 @media (max-width: 520px) {
-  .grade-3 { grid-template-columns: repeat(2, 1fr); }
+  .grade-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- Condição ---------- */
@@ -260,21 +478,21 @@ select.vazio option { color: #222; }
   min-width: 48px;
   cursor: pointer;
 }
-.cond-nome { font-size: 0.8rem; color: #444; }
+.cond-nome { font-size: 0.8rem; color: var(--texto-medio); }
 .condicao-caixas .btn-add { width: auto; padding: 0 10px; font-size: 1.1rem; line-height: 24px; }
 .condicao-caixas .btn-remover { padding: 0 10px; font-size: 1.1rem; line-height: 24px; }
-.condicao-caixas button:disabled { opacity: 0.4; cursor: not-allowed; background: #fff; }
+.condicao-caixas button:disabled { opacity: 0.4; cursor: not-allowed; background: var(--superficie); }
 .campo .cond-cb { width: 24px; height: 24px; padding: 0; cursor: pointer; margin: 0; }
 
 /* ---------- Ataques / Poderes ---------- */
 .campo-lista { margin-bottom: 16px; }
 
 .entrada {
-  border: 1px solid #ddd;
+  border: 1px solid var(--borda-suave);
   border-radius: 4px;
   padding: 10px;
   margin-bottom: 8px;
-  background: #fafafa;
+  background: var(--superficie-2);
 }
 
 .entrada-linha {
@@ -293,11 +511,13 @@ select.vazio option { color: #222; }
 .entrada select,
 .entrada textarea {
   width: 100%;
+  min-width: 0;
   padding: 8px;
   font: inherit;
-  border: 1px solid #bbb;
+  border: 1px solid var(--borda-campo);
   border-radius: 4px;
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
 }
 
 .entrada textarea { resize: vertical; min-height: 6em; }
@@ -306,48 +526,85 @@ select.vazio option { color: #222; }
 .btn-remover {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #888;
+  border: 1px solid var(--borda-botao);
   border-radius: 4px;
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
 }
 
 .btn-add { width: 100%; padding: 6px; font-size: 1.3rem; line-height: 1; }
-.btn-add:hover { background: #eee; }
+.btn-add:hover { background: var(--hover); }
 .btn-remover { padding: 0 12px; font-size: 1.2rem; }
-.btn-remover:hover { background: #fdd; }
+.btn-remover:hover { background: var(--perigo-fundo); }
 
 @media (max-width: 520px) {
   /* Linhas com 3-4 caixas quebram em 2 colunas no celular */
   .entrada-linha:not(.entrada-cabeca) { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
-@media (max-width: 640px) {
-  /* Linhas com 4 caixas (ex.: Poder Adquirido) quebram mais cedo */
-  .entrada-linha-larga { grid-template-columns: repeat(2, 1fr) !important; }
-}
+/* Linhas com 4 caixas (ex.: Poder Adquirido) quebram em 2 colunas
+   (a Box de Poderes ocupa só metade da largura) */
+.entrada-linha-larga { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
 /* ---------- Mensagens de erro ---------- */
 .erro {
-  color: #b00020;
+  color: var(--erro);
   font-size: 0.9rem;
   margin-top: 4px;
 }
 
 /* ---------- Arquétipos ---------- */
 .arquetipo-linha { display: flex; gap: 8px; margin-bottom: 6px; }
-.arquetipo-linha select { flex: 1; }
+.arquetipo-linha select { flex: 1; min-width: 0; }
 .arquetipo-linha .btn-add,
 .arquetipo-linha .btn-remover { width: auto; padding: 0 14px; font-size: 1.2rem; }
 
 /* ---------- Habilidades vindas de Arquétipos ---------- */
-.entrada-arquetipo { border-left: 4px solid #6a5acd; }
+.entrada-arquetipo { border-left: 4px solid var(--destaque); }
 .entrada-origem {
   font-size: 0.8rem;
-  color: #6a5acd;
+  color: var(--destaque);
   font-weight: 600;
   margin-bottom: 6px;
 }
 
 .entrada-titulo { font-weight: 600; margin-bottom: 4px; }
-.entrada-stats { margin-bottom: 6px; white-space: pre; }
-.entrada-leitura .valor { background: #fff; }
+.entrada-stats { margin-bottom: 6px; white-space: pre-wrap; }
+.entrada-leitura .valor { background: var(--superficie); }
+
+/* ---------- Relógio do Juízo Final ---------- */
+.relogio { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.relogio-textos { flex: 1 1 280px; min-width: 0; }
+.relogio-textos > strong { display: block; margin-bottom: 8px; font-size: 1.05rem; }
+.relogio-textos .campo:last-child { margin-bottom: 0; }
+.relogio-grafico {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+}
+.relogio-fatias, .relogio-controles { display: flex; gap: 6px; justify-content: center; }
+.relogio-fatias button,
+.relogio-controles button {
+  min-width: 38px;
+  padding: 4px 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--borda-botao);
+  border-radius: 4px;
+  background: var(--superficie);
+  color: var(--texto);
+}
+.relogio-fatias button:hover:not(:disabled),
+.relogio-controles button:hover:not(:disabled) { background: var(--hover); }
+.relogio-fatias button.ativo { background: var(--contraste); color: var(--contraste-texto); border-color: var(--contraste); }
+.relogio-grafico button:disabled { opacity: 0.4; cursor: not-allowed; }
+.relogio-svg { width: 150px; height: 150px; display: block; }
+.relogio-svg .fatia { fill: var(--superficie-2); stroke: var(--texto); stroke-width: 1.5; }
+.relogio-svg .fatia.preenchida { fill: var(--relogio); }
+.relogio-svg .contorno { fill: none; stroke: var(--texto); stroke-width: 2.5; }
+.relogio-status { font-size: 0.9rem; color: var(--texto-suave); min-height: 1.2em; text-align: center; }
+.relogio-concluido .relogio-status { color: var(--relogio); font-weight: 700; }
