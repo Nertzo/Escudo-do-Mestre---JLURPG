@@ -96,29 +96,34 @@ function paraNumero(texto) {
 }
 
 // ================= Estrutura da ficha =================
-// Cada item de BOXES é uma "Box" visual, de cima para baixo.
+// Cada item de BOXES é uma "Box" visual, na ordem em que aparece.
 // Tipos de campo: linha, bloco, selecao, base (número com mínimo definido pelo Tier),
-// arquetipos (até 3 seleções), condicao (3 caixas marcáveis) e lista (esqueletos com "+").
+// arquetipos (até 3 seleções), condicao (3 caixas marcáveis), lista (esqueletos com "+")
+// e relogio (Relógio do Juízo Final).
+// Disposição (classes no style.css): col-terco = 1/3 da largura, col-metade = 1/2,
+// sem classe = largura inteira.
+//   [ Box 1 | Box 2 | Atributos ]
+//   [ Condição                  ]
+//   [ Ataques     | Poderes     ]
+//   [ Conhecimentos | Habilidades ]
+//   [ Relógio do Juízo Final    ]
 const BOXES = [
-  { campos: [
+  { classe: 'col-terco', campos: [
     { id: 'nome', rotulo: 'Nomes da Ameaça', tipo: 'linha' },
     { id: 'tier', rotulo: 'Tier', tipo: 'selecao', opcoes: Object.keys(TIERS) },
     { id: 'arquetipos', rotulo: 'Arquétipos', tipo: 'arquetipos' },
   ] },
-  { classe: 'grade-2', campos: [
+  { classe: 'col-terco grade-2', campos: [
     // baseTier: qual valor do Tier serve de mínimo (padrão: o próprio id).
     // editavelNaFicha: pode ser alterado na Ficha Final, sem limite mínimo.
     { id: 'determinacaoAtual', rotulo: 'Determinação Atual', tipo: 'base', baseTier: 'determinacao', editavelNaFicha: true },
     { id: 'determinacaoMaxima', rotulo: 'Determinação Máxima', tipo: 'base', baseTier: 'determinacao' },
     { id: 'defesa', rotulo: 'Defesa', tipo: 'base' },
+    { id: 'rd', rotulo: 'RD', tipo: 'linha' },
     // Campo calculado (somente leitura): 10 + Agilidade.
     { id: 'iniciativa', rotulo: 'Iniciativa', tipo: 'calculado', calcular: d => 10 + paraNumero(d.agilidade) },
   ] },
-  { campos: [
-    { id: 'condicao', rotulo: 'Condição', tipo: 'condicao',
-      nomes: ['Cansado', 'Ferido', 'K.O'], nomeExtra: 'Extra', maximo: 10 },
-  ] },
-  { classe: 'grade-3', campos: [
+  { classe: 'col-terco grade-2', campos: [
     { id: 'potencia', rotulo: 'Potência', tipo: 'linha' },
     { id: 'precisao', rotulo: 'Precisão', tipo: 'linha' },
     { id: 'agilidade', rotulo: 'Agilidade', tipo: 'linha' },
@@ -127,16 +132,27 @@ const BOXES = [
     { id: 'espirito', rotulo: 'Espírito', tipo: 'linha' },
   ] },
   { campos: [
+    { id: 'condicao', rotulo: 'Condição', tipo: 'condicao',
+      nomes: ['Cansado', 'Ferido', 'K.O'], nomeExtra: 'Extra', maximo: 10 },
+  ] },
+  { classe: 'col-metade', campos: [
     { id: 'ataques', rotulo: 'Ataques Básicos', tipo: 'lista', nomeItem: 'ataque',
       linhas: ESQUELETO_ATAQUE, resumo: resumoAtaque },
+  ] },
+  { classe: 'col-metade', campos: [
     { id: 'poderes', rotulo: 'Poderes', tipo: 'lista', nomeItem: 'poder',
       linhas: ESQUELETO_PODER, resumo: resumoPoder },
+  ] },
+  { classe: 'col-metade', campos: [
     { id: 'conhecimentos', rotulo: 'Conhecimentos e Traços', tipo: 'lista', nomeItem: 'conhecimento ou traço',
       linhas: ESQUELETO_CONHECIMENTO, resumo: e => (e.tipo ? [e.tipo] : []) },
   ] },
-  { campos: [
+  { classe: 'col-metade', campos: [
     { id: 'habilidades', rotulo: 'Habilidades Especiais', tipo: 'lista', nomeItem: 'habilidade especial',
       linhas: ESQUELETO_HABILIDADE, resumo: e => [resumoCusto(e)] },
+  ] },
+  { campos: [
+    { id: 'relogio', rotulo: 'Relógio do Juízo Final', tipo: 'relogio', fatias: [2, 4, 6, 8] },
   ] },
 ];
 
@@ -203,6 +219,8 @@ function normalizar(dados) {
         .map(a => selecaoValida(a, ARQUETIPOS))
         .slice(0, MAX_ARQUETIPOS);
       dados[campo.id] = lista.length ? lista : [''];
+    } else if (campo.tipo === 'relogio') {
+      dados[campo.id] = normalizarRelogio(valor, campo);
     } else if (campo.tipo === 'condicao') {
       // A quantidade de caixas depende das habilidades: ajustada no fim (ajustarCondicao).
       if (!Array.isArray(valor)) dados[campo.id] = [];
@@ -310,6 +328,7 @@ function novoJogo() {
   return {
     condicao: ficha.condicao.map(c => ({ ...c })),
     determinacaoAtual: ficha.determinacaoAtual,
+    relogioPreenchidas: ficha.relogio.preenchidas,
   };
 }
 
@@ -456,6 +475,183 @@ function criarCaixasCondicao(campo, caixas, aoMarcar, comBotao = false) {
   return grupo;
 }
 
+// ================= Relógio do Juízo Final =================
+// Estado na ficha: { nome, descricao, fatias (0 = nenhuma escolhida), preenchidas }.
+// A Ficha Final tem a própria contagem de fatias preenchidas (jogo.relogioPreenchidas):
+// preencher lá não altera a Criação; mudanças na Criação valem também para a Ficha Final.
+function normalizarRelogio(valor, campo) {
+  const r = valor && typeof valor === 'object' ? valor : {};
+  const fatias = campo.fatias.includes(r.fatias) ? r.fatias : 0;
+  const preenchidas = Number.isInteger(r.preenchidas) ? Math.max(0, Math.min(r.preenchidas, fatias)) : 0;
+  return {
+    nome: typeof r.nome === 'string' ? r.nome : '',
+    descricao: typeof r.descricao === 'string' ? r.descricao : '',
+    fatias,
+    preenchidas,
+  };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function elSvg(tag, atributos) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
+  return e;
+}
+
+// Desenha o círculo dividido em "fatias", com as "preenchidas" primeiras pintadas
+// (começando no topo, no sentido horário). Sem fatias, mostra o círculo inteiro.
+function desenharRelogio(fatias, preenchidas) {
+  const svg = elSvg('svg', { viewBox: '0 0 120 120', class: 'relogio-svg', role: 'img' });
+  svg.setAttribute('aria-label', fatias
+    ? `Relógio: ${preenchidas} de ${fatias} fatias preenchidas`
+    : 'Relógio ainda sem fatias');
+  const c = 60;
+  const r = 56;
+  const ponto = i => {
+    const angulo = -Math.PI / 2 + (2 * Math.PI * i) / fatias;
+    return `${(c + r * Math.cos(angulo)).toFixed(3)} ${(c + r * Math.sin(angulo)).toFixed(3)}`;
+  };
+  if (fatias === 0) {
+    svg.appendChild(elSvg('circle', { cx: c, cy: c, r, class: 'fatia' }));
+  } else {
+    for (let i = 0; i < fatias; i++) {
+      svg.appendChild(elSvg('path', {
+        d: `M ${c} ${c} L ${ponto(i)} A ${r} ${r} 0 0 1 ${ponto(i + 1)} Z`,
+        class: 'fatia' + (i < preenchidas ? ' preenchida' : ''),
+      }));
+    }
+  }
+  svg.appendChild(elSvg('circle', { cx: c, cy: c, r, class: 'contorno' }));
+  return svg;
+}
+
+// Parte gráfica do relógio: botões [2 4 6 8] acima (só quando aoEscolherFatias é dado),
+// o círculo, e [−] [+] abaixo para esvaziar/preencher uma fatia.
+function criarGraficoRelogio(campo, estado, aoPreencher, aoEscolherFatias) {
+  const grafico = el('div', 'relogio-grafico');
+  const concluido = estado.fatias > 0 && estado.preenchidas >= estado.fatias;
+  if (concluido) grafico.classList.add('relogio-concluido');
+
+  if (aoEscolherFatias) {
+    const linha = el('div', 'relogio-fatias');
+    for (const n of campo.fatias) {
+      const botao = el('button', n === estado.fatias ? 'ativo' : '', String(n));
+      botao.type = 'button';
+      botao.title = `Dividir o relógio em ${n} fatias`;
+      botao.setAttribute('aria-pressed', String(n === estado.fatias));
+      botao.addEventListener('click', () => aoEscolherFatias(n));
+      linha.appendChild(botao);
+    }
+    grafico.appendChild(linha);
+  }
+
+  grafico.appendChild(desenharRelogio(estado.fatias, estado.preenchidas));
+
+  const controles = el('div', 'relogio-controles');
+  const menos = el('button', '', '−');
+  menos.type = 'button';
+  menos.title = 'Esvaziar uma fatia';
+  menos.setAttribute('aria-label', menos.title);
+  menos.disabled = estado.preenchidas <= 0;
+  menos.addEventListener('click', () => aoPreencher(estado.preenchidas - 1));
+  const mais = el('button', '', '+');
+  mais.type = 'button';
+  mais.title = 'Preencher uma fatia';
+  mais.setAttribute('aria-label', mais.title);
+  mais.disabled = estado.fatias === 0 || estado.preenchidas >= estado.fatias;
+  mais.addEventListener('click', () => aoPreencher(estado.preenchidas + 1));
+  controles.append(menos, mais);
+  grafico.appendChild(controles);
+
+  let texto;
+  if (estado.fatias === 0) texto = aoEscolherFatias ? 'Escolha a quantidade de fatias' : 'Sem fatias definidas';
+  else texto = concluido ? 'Concluído!' : `${estado.preenchidas} / ${estado.fatias}`;
+  const status = el('div', 'relogio-status', texto);
+  status.setAttribute('aria-live', 'polite');
+  grafico.appendChild(status);
+  return grafico;
+}
+
+function criarTextoRelogio(chave, rotulo, multilinha) {
+  const grupo = el('div', 'campo');
+  const label = el('label', '', rotulo + ':');
+  label.htmlFor = 'in-relogio-' + chave;
+  const entrada = document.createElement(multilinha ? 'textarea' : 'input');
+  entrada.id = 'in-relogio-' + chave;
+  if (multilinha) entrada.rows = 4;
+  else entrada.type = 'text';
+  entrada.value = ficha.relogio[chave];
+  entrada.addEventListener('input', () => {
+    ficha.relogio[chave] = entrada.value;
+    atualizar();
+  });
+  grupo.append(label, entrada);
+  return grupo;
+}
+
+// Relógio na Criação: escolher fatias e preencher valem para a Criação e para a Ficha Final.
+function criarRelogioCriacao(campo) {
+  const rel = ficha.relogio;
+  const caixa = el('div', 'campo relogio');
+  const textos = el('div', 'relogio-textos');
+  textos.append(
+    el('strong', '', campo.rotulo),
+    criarTextoRelogio('nome', 'Nome do Relógio do Juízo Final', false),
+    criarTextoRelogio('descricao', 'Descrição do Relógio', true),
+  );
+
+  let grafico;
+  const desenhar = () => {
+    const novo = criarGraficoRelogio(campo, rel,
+      valor => {
+        rel.preenchidas = valor;
+        jogo.relogioPreenchidas = valor;
+        atualizar();
+        desenhar();
+      },
+      n => {
+        rel.fatias = n;
+        rel.preenchidas = Math.min(rel.preenchidas, n);
+        jogo.relogioPreenchidas = Math.min(jogo.relogioPreenchidas, n);
+        atualizar();
+        desenhar();
+      });
+    if (grafico) grafico.replaceWith(novo);
+    grafico = novo;
+  };
+  desenhar();
+  caixa.append(textos, grafico);
+  return caixa;
+}
+
+// Relógio na Ficha Final: só preencher/esvaziar, e vale só para a Ficha Final.
+function criarRelogioFinal(campo) {
+  const rel = ficha.relogio;
+  const caixa = el('div', 'campo relogio');
+  const textos = el('div', 'relogio-textos');
+  textos.appendChild(el('strong', '', campo.rotulo));
+  const nome = el('div', 'campo');
+  nome.append(el('strong', '', 'Nome:'), el('div', 'valor', rel.nome));
+  const descricao = el('div', 'campo campo-bloco');
+  descricao.append(el('strong', '', 'Descrição:'), el('div', 'valor', rel.descricao));
+  textos.append(nome, descricao);
+
+  let grafico;
+  const desenhar = () => {
+    const estado = { fatias: rel.fatias, preenchidas: jogo.relogioPreenchidas };
+    const novo = criarGraficoRelogio(campo, estado, valor => {
+      jogo.relogioPreenchidas = valor;
+      desenhar();
+    });
+    if (grafico) grafico.replaceWith(novo);
+    grafico = novo;
+  };
+  desenhar();
+  caixa.append(textos, grafico);
+  return caixa;
+}
+
 // ================= Página de Criação (editável) =================
 function montarFormulario() {
   const form = document.getElementById('form-ficha');
@@ -469,6 +665,7 @@ function montarFormulario() {
 
 function criarCampoEditavel(campo) {
   if (campo.tipo === 'condicao') return criarCondicaoCriacao();
+  if (campo.tipo === 'relogio') return criarRelogioCriacao(campo);
   if (campo.tipo === 'lista') return criarListaEditavel(campo);
   if (campo.tipo === 'selecao') return criarSelecaoEditavel(campo);
   if (campo.tipo === 'base') return criarBaseEditavel(campo);
@@ -766,6 +963,7 @@ function renderizarFicha() {
 function criarCampoLeitura(campo) {
   // Partes interativas da Ficha Final: Condição e campos marcados como editavelNaFicha.
   if (campo.tipo === 'condicao') return criarCondicaoFinal();
+  if (campo.tipo === 'relogio') return criarRelogioFinal(campo);
   if (campo.editavelNaFicha) return criarCampoEditavelNaFicha(campo);
   if (campo.tipo === 'calculado') return criarCampoCalculado(campo);
 
@@ -818,19 +1016,22 @@ function formatarBonus(texto, prefixo = '') {
 }
 
 // ================= Navegação entre sessões (cabeçalho) =================
-// Sessões: "escudo" (Escudo do Mestre) e "ameacas" (Criação de Ficha + Ficha Final).
+// Sessões: "escudo" (Escudo do Mestre) e "galeria" (Galeria de Vilões:
+// Criação de Ficha + Ficha Final).
 function mostrarSecao(nome) {
   document.querySelectorAll('.secao').forEach(s => s.classList.remove('ativa'));
   document.querySelectorAll('.secao-btn').forEach(b => b.classList.remove('ativo'));
   document.getElementById('secao-' + nome).classList.add('ativa');
   document.querySelector(`.secao-btn[data-secao="${nome}"]`).classList.add('ativo');
+  // Atualiza o painel aberto do Escudo (ex.: Ameaças salvas depois da última visita).
+  if (nome === 'escudo' && painelEscudo) mostrarPainelEscudo(painelEscudo);
 }
 
 document.querySelectorAll('.secao-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    if (btn.dataset.secao === 'ameacas') {
-      // Volta para a página de Ameaças que estava aberta.
-      const atual = document.querySelector('#secao-ameacas .pagina.ativa');
+    if (btn.dataset.secao === 'galeria') {
+      // Volta para a página da Galeria de Vilões que estava aberta.
+      const atual = document.querySelector('#secao-galeria .pagina.ativa');
       mostrarPagina(atual ? atual.id.replace('pagina-', '') : 'criacao');
     } else {
       mostrarSecao(btn.dataset.secao);
@@ -839,9 +1040,9 @@ document.querySelectorAll('.secao-btn').forEach(btn => {
   });
 });
 
-// ================= Navegação entre páginas (dentro de Ameaças) =================
+// ================= Navegação entre páginas (dentro da Galeria de Vilões) =================
 function mostrarPagina(nome) {
-  mostrarSecao('ameacas');
+  mostrarSecao('galeria');
   document.querySelectorAll('.pagina').forEach(p => p.classList.remove('ativa'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
   document.getElementById('pagina-' + nome).classList.add('ativa');
@@ -853,11 +1054,135 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => mostrarPagina(btn.dataset.pagina));
 });
 
+// ================= Escudo do Mestre =================
+// Seis botões no topo (Escudo, Mesa, Grupo, Ameaças, Relógios, Referências); cada um abre
+// um painel abaixo deles. Por enquanto só o painel "Ameaças" tem conteúdo.
+let painelEscudo = null;
+
+function mostrarPainelEscudo(nome) {
+  painelEscudo = nome;
+  document.querySelectorAll('.escudo-btn').forEach(b => {
+    const ativo = b.dataset.painel === nome;
+    b.classList.toggle('ativo', ativo);
+    b.setAttribute('aria-pressed', String(ativo));
+  });
+  const alvo = document.getElementById('escudo-painel');
+  alvo.innerHTML = '';
+  if (nome === 'ameacas') alvo.appendChild(criarResumoAmeacas());
+}
+
+document.querySelectorAll('.escudo-btn').forEach(btn => {
+  btn.addEventListener('click', () => mostrarPainelEscudo(btn.dataset.painel));
+});
+
+// Ações da Ameaça = caixas de Condição padrão que ela tem (Cansado, Ferido, K.O).
+// Ex.: um Capanga com "Direto ao Ponto" fica só com K.O, então tem 1 Ação.
+function acoesDaAmeaca(dados) {
+  const padrao = campoCondicao().nomes;
+  return dados.condicao.filter(c => padrao.includes(c.nome)).length;
+}
+
+function criarStatResumo(rotulo, valor) {
+  const stat = el('div', 'resumo-stat');
+  stat.append(el('span', 'resumo-stat-rotulo', rotulo), el('span', 'resumo-stat-valor', valor));
+  return stat;
+}
+
+// Resumo das fichas salvas na Galeria de Vilões, em ordem alfabética.
+function criarResumoAmeacas() {
+  const painel = el('div', 'painel-ameacas');
+  painel.appendChild(el('h2', 'painel-titulo', 'Ameaças'));
+  const lista = lerFichasSalvas()
+    .map(registro => normalizar(copiaProfunda(registro.dados)))
+    .sort((a, b) => nomeDaFicha(a).localeCompare(nomeDaFicha(b), 'pt-BR'));
+  if (!lista.length) {
+    painel.appendChild(el('p', 'painel-vazio',
+      'Nenhuma ameaça salva ainda. Crie e salve fichas na Galeria de Vilões.'));
+    return painel;
+  }
+
+  const iniciativa = TODOS_CAMPOS.find(c => c.id === 'iniciativa');
+  const grade = el('div', 'resumo-ameacas');
+  for (const dados of lista) {
+    const card = el('article', 'resumo-ameaca');
+    const arquetipos = dados.arquetipos.filter(Boolean).join(', ');
+    card.append(
+      el('h3', '', nomeDaFicha(dados)),
+      el('div', 'resumo-tier', `${dados.tier || 'Sem Tier'} · ${arquetipos || 'Sem Arquétipo'}`),
+    );
+    const determinacao = el('div', 'resumo-determinacao');
+    determinacao.append(el('strong', '', 'Determinação: '),
+      document.createTextNode(`${dados.determinacaoAtual || '—'} / ${dados.determinacaoMaxima || '—'}`));
+    card.appendChild(determinacao);
+
+    const stats = el('div', 'resumo-stats');
+    stats.append(
+      criarStatResumo('Def', dados.defesa || '—'),
+      criarStatResumo('RD', dados.rd.trim() || '—'),
+      criarStatResumo('Iniciativa', String(iniciativa.calcular(dados))),
+      criarStatResumo('Ações', String(acoesDaAmeaca(dados))),
+    );
+    card.appendChild(stats);
+    grade.appendChild(card);
+  }
+  painel.appendChild(grade);
+  return painel;
+}
+
+// ================= Janelas (pop-ups) =================
+// Fecham pelo "×", clicando fora da janela ou com Esc.
+function abrirJanela(id) {
+  const janela = document.getElementById(id);
+  janela.hidden = false;
+  const fechar = janela.querySelector('[data-fechar]');
+  if (fechar) fechar.focus();
+}
+
+document.querySelectorAll('.janela-fundo').forEach(janela => {
+  janela.addEventListener('click', e => {
+    if (e.target === janela || e.target.closest('[data-fechar]')) janela.hidden = true;
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.janela-fundo:not([hidden])').forEach(j => { j.hidden = true; });
+});
+
+document.getElementById('btn-config').addEventListener('click', () => abrirJanela('janela-config'));
+document.getElementById('btn-info').addEventListener('click', () => abrirJanela('janela-info'));
+
+// ================= Configurações: Tema =================
+// Os dois interruptores (Claro / Escuro) funcionam em par: ligar um desliga o outro.
+// A escolha fica guardada neste navegador.
+const CHAVE_TEMA = 'escudo-mestre:tema';
+
+function aplicarTema(tema) {
+  document.documentElement.classList.toggle('tema-escuro', tema === 'escuro');
+  document.querySelectorAll('[data-tema]').forEach(cb => {
+    cb.checked = cb.dataset.tema === tema;
+  });
+  try {
+    localStorage.setItem(CHAVE_TEMA, tema);
+  } catch {
+    // Sem armazenamento: o tema vale só até fechar a página.
+  }
+}
+
+document.querySelectorAll('[data-tema]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    // Desligar o tema ativo liga o outro (sempre há um tema ligado).
+    const outro = cb.dataset.tema === 'claro' ? 'escuro' : 'claro';
+    aplicarTema(cb.checked ? cb.dataset.tema : outro);
+  });
+});
+aplicarTema(document.documentElement.classList.contains('tema-escuro') ? 'escuro' : 'claro');
+
 // ================= PDF da Ficha Final =================
 // O PDF é montado à mão, página por página, para não depender do tamanho da janela:
-//   Página 1           -> título + Box 1 a 4 (reduzidas se precisar, para caber sempre)
-//   Página 2 em diante -> Box 5 e 6, quebrando só entre itens (nunca no meio de um texto)
-const PRIMEIRA_BOX_PAGINA_2 = 4;  // índice da Box 5 (contando a partir de 0)
+//   Página 1           -> título + Box 1, Box 2, Atributos e Condição (reduzidas se precisar)
+//   Página 2 em diante -> Ataques, Poderes, Conhecimentos, Habilidades e Relógio, um abaixo
+//                         do outro, quebrando só entre itens (nunca no meio de um texto)
+const PRIMEIRA_BOX_PAGINA_2 = 4;  // índice da Box de Ataques (contando a partir de 0)
 const LARGURA_PDF_PX = 718;       // largura da ficha no PDF; igual a .pdf-ficha no CSS
 const MARGEM_MM = 10;
 const LARGURA_UTIL_MM = 210 - 2 * MARGEM_MM;  // folha A4: 210 x 297 mm
@@ -881,10 +1206,10 @@ function copiaDaFichaFinal() {
   return copia;
 }
 
-// Separa as Box em dois blocos: [título + Box 1-4] e [Box 5-6].
+// Separa as Box em dois blocos: [título + Box 1-4, lado a lado como na tela] e [o resto].
 function montarBlocosPDF() {
   const boxes = [...copiaDaFichaFinal().children];
-  const bloco1 = el('div', 'pdf-ficha');
+  const bloco1 = el('div', 'pdf-ficha layout-ficha');
   bloco1.appendChild(el('h1', '', ficha.nome.trim() || 'Ficha de Ameaça'));
   boxes.slice(0, PRIMEIRA_BOX_PAGINA_2).forEach(b => bloco1.appendChild(b));
   const bloco2 = el('div', 'pdf-ficha');
@@ -949,6 +1274,17 @@ function recortarCanvas(canvas, inicioPx, fimPx) {
   return parte;
 }
 
+// O gerador de PDF não lê o style.css dentro de desenhos SVG (o Relógio):
+// copia as cores calculadas para os próprios elementos antes da captura.
+function fixarCoresSVG(raiz) {
+  for (const forma of raiz.querySelectorAll('svg *')) {
+    const estilo = getComputedStyle(forma);
+    forma.setAttribute('fill', estilo.fill);
+    forma.setAttribute('stroke', estilo.stroke);
+    forma.setAttribute('stroke-width', estilo.strokeWidth);
+  }
+}
+
 // Gera o documento PDF (jsPDF) da Ficha Final.
 async function gerarDocumentoPDF() {
   const [bloco1, bloco2] = montarBlocosPDF();
@@ -957,6 +1293,7 @@ async function gerarDocumentoPDF() {
   const host = el('div', 'pdf-host');
   host.append(bloco1, bloco2);
   document.body.append(host, aviso);
+  fixarCoresSVG(host);
 
   const rolagem = [window.scrollX, window.scrollY];
   window.scrollTo(0, 0);
@@ -1127,8 +1464,7 @@ function abrirJanelaFichas(modo) {
     ? 'Clique no nome (ou no ✎) para abrir e editar a ficha. Use × para excluir.'
     : 'Clique em uma ficha para visualizá-la.';
   renderizarListaFichas();
-  document.getElementById('janela-fichas').hidden = false;
-  document.getElementById('btn-fechar-fichas').focus();
+  abrirJanela('janela-fichas');
 }
 
 function fecharJanelaFichas() {
@@ -1190,14 +1526,6 @@ function abrirFichaSalva(registro) {
 document.getElementById('btn-salvar-ficha').addEventListener('click', salvarFichaAtual);
 document.querySelectorAll('.btn-fichas-salvas').forEach(btn => {
   btn.addEventListener('click', () => abrirJanelaFichas(btn.dataset.modo));
-});
-document.getElementById('btn-fechar-fichas').addEventListener('click', fecharJanelaFichas);
-// Fecha clicando fora da janela ou com Esc.
-document.getElementById('janela-fichas').addEventListener('click', e => {
-  if (e.target.id === 'janela-fichas') fecharJanelaFichas();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !document.getElementById('janela-fichas').hidden) fecharJanelaFichas();
 });
 
 // Botão "Nova Ficha": apaga tudo e começa do zero.
