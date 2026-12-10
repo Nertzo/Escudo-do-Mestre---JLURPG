@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador de Inimigos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Gerador de Inimigos</h1>
+    <nav>
+      <button id="btn-criacao" class="nav-btn ativo" data-pagina="criacao">Criação de Ficha</button>
+      <button id="btn-ficha" class="nav-btn" data-pagina="ficha">Ficha Final</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Página 1: Criação de Ficha (editável) -->
+    <section id="pagina-criacao" class="pagina ativa">
+      <div class="topo-pagina">
+        <div>
+          <h2>Criação de Ficha</h2>
+          <div id="status-ficha" class="status-ficha"></div>
+        </div>
+        <div class="acoes-topo">
+          <button id="btn-salvar-ficha" class="btn-topo" type="button">Salvar Ficha</button>
+          <button class="btn-topo btn-fichas-salvas" type="button" data-modo="edicao">Acessar Fichas Salvas</button>
+          <button id="btn-nova-ficha" class="btn-topo" type="button">Nova Ficha</button>
+        </div>
+      </div>
+      <form id="form-ficha" autocomplete="off"></form>
+    </section>
+
+    <!-- Página 2: Ficha Final (somente leitura) -->
+    <section id="pagina-ficha" class="pagina">
+      <div class="topo-pagina">
+        <h2>Ficha Final</h2>
+        <div class="acoes-topo">
+          <button class="btn-topo btn-fichas-salvas" type="button" data-modo="visualizacao">Acessar Fichas Salvas</button>
+          <button id="btn-pdf" class="btn-topo" type="button">Baixar PDF</button>
+        </div>
+      </div>
+      <div id="ficha-final"></div>
+    </section>
+  </main>
+
+  <!-- Janela "Fichas Salvas" -->
+  <div id="janela-fichas" class="janela-fundo" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-labelledby="titulo-fichas">
+      <div class="janela-topo">
+        <h3 id="titulo-fichas">Fichas Salvas</h3>
+        <button id="btn-fechar-fichas" class="btn-remover" type="button" aria-label="Fechar" title="Fechar">×</button>
+      </div>
+      <p id="dica-fichas" class="dica-fichas"></p>
+      <ul id="lista-fichas" class="lista-fichas"></ul>
+    </div>
+  </div>
+
+  <!-- Gerador de PDF: html2canvas (captura) + jsPDF (monta o arquivo).
+       Precisa de internet; sem ela, o botão abre a impressão do navegador. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="habilidades-arquetipos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
