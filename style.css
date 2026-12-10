@@ -453,7 +453,12 @@ select.vazio option { color: var(--texto); }
 .box .valor { background: var(--superficie-2); }
 
 .grade-2,
-.grade-3 { display: grid; gap: 12px; align-content: start; }
+.grade-3,
+.grade-box2 { display: grid; gap: 12px; align-content: start; }
+/* Box 2: [Determinação Atual | Determinação Máxima] em cima, [Defesa | RD | Iniciativa] embaixo */
+.grade-box2 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.grade-box2 > .campo { grid-column: span 2; margin-bottom: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.grade-box2 > .campo:nth-child(-n + 2) { grid-column: span 3; }
 .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grade-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grade-2 .campo,
@@ -467,7 +472,8 @@ select.vazio option { color: var(--texto); }
 }
 
 /* ---------- Condição ---------- */
-.condicao-caixas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.campo-condicao { text-align: center; }
+.condicao-caixas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px; }
 .campo .cond-item {
   margin: 0;
   font-weight: normal;
@@ -575,7 +581,17 @@ select.vazio option { color: var(--texto); }
 /* ---------- Relógio do Juízo Final ---------- */
 .relogio { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .relogio-textos { flex: 1 1 280px; min-width: 0; }
-.relogio-textos > strong { display: block; margin-bottom: 8px; font-size: 1.05rem; }
+.relogio-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.relogio-titulo > strong { font-size: 1.05rem; }
+.relogio-titulo .btn-remover { padding: 2px 12px; }
+.painel-relogios .topo-pagina { margin-bottom: 12px; }
+.painel-relogios .painel-titulo { margin: 0; }
 .relogio-textos .campo:last-child { margin-bottom: 0; }
 .relogio-grafico {
   flex: none;
@@ -598,7 +614,7 @@ select.vazio option { color: var(--texto); }
   background: var(--superficie);
   color: var(--texto);
 }
-.relogio-fatias button:hover:not(:disabled),
+.relogio-fatias button:hover:not(:disabled):not(.ativo),
 .relogio-controles button:hover:not(:disabled) { background: var(--hover); }
 .relogio-fatias button.ativo { background: var(--contraste); color: var(--contraste-texto); border-color: var(--contraste); }
 .relogio-grafico button:disabled { opacity: 0.4; cursor: not-allowed; }

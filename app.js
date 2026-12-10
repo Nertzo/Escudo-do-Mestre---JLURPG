@@ -113,7 +113,8 @@ const BOXES = [
     { id: 'tier', rotulo: 'Tier', tipo: 'selecao', opcoes: Object.keys(TIERS) },
     { id: 'arquetipos', rotulo: 'Arquétipos', tipo: 'arquetipos' },
   ] },
-  { classe: 'col-terco grade-2', campos: [
+  // Box 2: [Determinação Atual | Determinação Máxima] / [Defesa | RD | Iniciativa]
+  { classe: 'col-terco grade-box2', campos: [
     // baseTier: qual valor do Tier serve de mínimo (padrão: o próprio id).
     // editavelNaFicha: pode ser alterado na Ficha Final, sem limite mínimo.
     { id: 'determinacaoAtual', rotulo: 'Determinação Atual', tipo: 'base', baseTier: 'determinacao', editavelNaFicha: true },
@@ -573,32 +574,22 @@ function criarGraficoRelogio(campo, estado, aoPreencher, aoEscolherFatias) {
   return grafico;
 }
 
-function criarTextoRelogio(chave, rotulo, multilinha) {
-  const grupo = el('div', 'campo');
-  const label = el('label', '', rotulo + ':');
-  label.htmlFor = 'in-relogio-' + chave;
-  const entrada = document.createElement(multilinha ? 'textarea' : 'input');
-  entrada.id = 'in-relogio-' + chave;
-  if (multilinha) entrada.rows = 4;
-  else entrada.type = 'text';
-  entrada.value = ficha.relogio[chave];
-  entrada.addEventListener('input', () => {
-    ficha.relogio[chave] = entrada.value;
-    atualizar();
-  });
-  grupo.append(label, entrada);
-  return grupo;
-}
-
-// Relógio na Criação: escolher fatias e preencher valem para a Criação e para a Ficha Final.
-function criarRelogioCriacao(campo) {
-  const rel = ficha.relogio;
+// Relógio editável (nome, descrição, fatias e preenchimento). Usado na Criação de Ficha
+// e nos Relógios do Escudo do Mestre.
+//   rel     -> o objeto do relógio, alterado diretamente
+//   idBase  -> prefixo único para os ids das caixas de texto
+//   aoAlterar(tipo) -> chamado após cada mudança; tipo = 'texto', 'preencher' ou 'fatias'
+//   cabecalho (opcional) -> elemento extra ao lado do título (ex.: botão de remover)
+function criarRelogioEditavel(campo, rel, idBase, aoAlterar, cabecalho) {
   const caixa = el('div', 'campo relogio');
   const textos = el('div', 'relogio-textos');
+  const titulo = el('div', 'relogio-titulo');
+  titulo.appendChild(el('strong', '', campo.rotulo));
+  if (cabecalho) titulo.appendChild(cabecalho);
   textos.append(
-    el('strong', '', campo.rotulo),
-    criarTextoRelogio('nome', 'Nome do Relógio do Juízo Final', false),
-    criarTextoRelogio('descricao', 'Descrição do Relógio', true),
+    titulo,
+    criarTextoRelogio(rel, idBase, 'nome', 'Nome do Relógio do Juízo Final', false, aoAlterar),
+    criarTextoRelogio(rel, idBase, 'descricao', 'Descrição do Relógio', true, aoAlterar),
   );
 
   let grafico;
@@ -606,15 +597,13 @@ function criarRelogioCriacao(campo) {
     const novo = criarGraficoRelogio(campo, rel,
       valor => {
         rel.preenchidas = valor;
-        jogo.relogioPreenchidas = valor;
-        atualizar();
+        aoAlterar('preencher');
         desenhar();
       },
       n => {
         rel.fatias = n;
         rel.preenchidas = Math.min(rel.preenchidas, n);
-        jogo.relogioPreenchidas = Math.min(jogo.relogioPreenchidas, n);
-        atualizar();
+        aoAlterar('fatias');
         desenhar();
       });
     if (grafico) grafico.replaceWith(novo);
@@ -623,6 +612,32 @@ function criarRelogioCriacao(campo) {
   desenhar();
   caixa.append(textos, grafico);
   return caixa;
+}
+
+function criarTextoRelogio(rel, idBase, chave, rotulo, multilinha, aoAlterar) {
+  const grupo = el('div', 'campo');
+  const label = el('label', '', rotulo + ':');
+  label.htmlFor = `${idBase}-${chave}`;
+  const entrada = document.createElement(multilinha ? 'textarea' : 'input');
+  entrada.id = `${idBase}-${chave}`;
+  if (multilinha) entrada.rows = 4;
+  else entrada.type = 'text';
+  entrada.value = rel[chave];
+  entrada.addEventListener('input', () => {
+    rel[chave] = entrada.value;
+    aoAlterar('texto');
+  });
+  grupo.append(label, entrada);
+  return grupo;
+}
+
+// Relógio na Criação: escolher fatias e preencher valem para a Criação e para a Ficha Final.
+function criarRelogioCriacao(campo) {
+  return criarRelogioEditavel(campo, ficha.relogio, 'in-relogio', tipo => {
+    if (tipo === 'preencher') jogo.relogioPreenchidas = ficha.relogio.preenchidas;
+    if (tipo === 'fatias') jogo.relogioPreenchidas = Math.min(jogo.relogioPreenchidas, ficha.relogio.fatias);
+    atualizar();
+  });
 }
 
 // Relógio na Ficha Final: só preencher/esvaziar, e vale só para a Ficha Final.
@@ -1069,6 +1084,85 @@ function mostrarPainelEscudo(nome) {
   const alvo = document.getElementById('escudo-painel');
   alvo.innerHTML = '';
   if (nome === 'ameacas') alvo.appendChild(criarResumoAmeacas());
+  if (nome === 'relogios') alvo.appendChild(criarPainelRelogios());
+}
+
+// ---------- Relógios do Escudo ----------
+// Relógios avulsos do Mestre, com o mesmo esqueleto do Relógio do Juízo Final da ficha.
+// Ficam guardados neste navegador.
+const CHAVE_RELOGIOS = 'escudo-mestre:relogios';
+const campoRelogio = () => TODOS_CAMPOS.find(c => c.tipo === 'relogio');
+
+function lerRelogios() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_RELOGIOS));
+    if (!Array.isArray(lista)) return [];
+    return lista.map(r => ({ ...normalizarRelogio(r, campoRelogio()), id: String(r.id || novoId()) }));
+  } catch {
+    return [];
+  }
+}
+
+function gravarRelogios(lista) {
+  try {
+    localStorage.setItem(CHAVE_RELOGIOS, JSON.stringify(lista));
+  } catch {
+    // Sem armazenamento: os relógios valem só até fechar a página.
+  }
+}
+
+function novoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function criarPainelRelogios() {
+  const painel = el('div', 'painel-relogios');
+  const topo = el('div', 'topo-pagina');
+  topo.appendChild(el('h2', 'painel-titulo', 'Relógios'));
+  const novo = el('button', 'btn-topo', 'Novo Relógio');
+  novo.type = 'button';
+  topo.appendChild(novo);
+  painel.appendChild(topo);
+
+  const lista = lerRelogios();
+  const container = el('div', 'lista-relogios');
+  painel.appendChild(container);
+
+  const renderizar = () => {
+    container.innerHTML = '';
+    if (!lista.length) {
+      container.appendChild(el('p', 'painel-vazio', 'Nenhum relógio criado. Clique em "Novo Relógio".'));
+      return;
+    }
+    for (const rel of lista) {
+      const remover = el('button', 'btn-remover', '×');
+      remover.type = 'button';
+      remover.title = 'Excluir relógio';
+      remover.setAttribute('aria-label', 'Excluir relógio');
+      remover.addEventListener('click', () => {
+        const nome = rel.nome.trim() ? ` "${rel.nome.trim()}"` : '';
+        if (!confirm(`Excluir o relógio${nome}? Isso não pode ser desfeito.`)) return;
+        lista.splice(lista.indexOf(rel), 1);
+        gravarRelogios(lista);
+        renderizar();
+      });
+      const box = el('div', 'box');
+      box.appendChild(criarRelogioEditavel(campoRelogio(), rel, 'esc-relogio-' + rel.id,
+        () => gravarRelogios(lista), remover));
+      container.appendChild(box);
+    }
+  };
+
+  novo.addEventListener('click', () => {
+    const rel = { ...normalizarRelogio({}, campoRelogio()), id: novoId() };
+    lista.push(rel);
+    gravarRelogios(lista);
+    renderizar();
+    document.getElementById(`esc-relogio-${rel.id}-nome`).focus();
+  });
+
+  renderizar();
+  return painel;
 }
 
 document.querySelectorAll('.escudo-btn').forEach(btn => {
