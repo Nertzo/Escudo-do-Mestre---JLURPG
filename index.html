@@ -3,19 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerador de Inimigos</title>
+  <title>Escudo do Mestre</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Cabeçalho: escolhe a sessão da aplicação -->
   <header>
-    <h1>Gerador de Inimigos</h1>
-    <nav>
-      <button id="btn-criacao" class="nav-btn ativo" data-pagina="criacao">Criação de Ficha</button>
-      <button id="btn-ficha" class="nav-btn" data-pagina="ficha">Ficha Final</button>
+    <nav class="nav-secoes">
+      <button class="secao-btn" type="button" data-secao="escudo">Escudo do Mestre</button>
+      <button class="secao-btn ativo" type="button" data-secao="ameacas">Ameaças</button>
     </nav>
   </header>
 
   <main>
+    <!-- Sessão: Escudo do Mestre (em branco por enquanto) -->
+    <section id="secao-escudo" class="secao">
+      <h2>Escudo do Mestre</h2>
+    </section>
+
+    <!-- Sessão: Ameaças (Criação de Ficha + Ficha Final) -->
+    <section id="secao-ameacas" class="secao ativa">
+    <nav class="nav-paginas">
+      <button id="btn-criacao" class="nav-btn ativo" type="button" data-pagina="criacao">Criação de Ficha</button>
+      <button id="btn-ficha" class="nav-btn" type="button" data-pagina="ficha">Ficha Final</button>
+    </nav>
+
     <!-- Página 1: Criação de Ficha (editável) -->
     <section id="pagina-criacao" class="pagina ativa">
       <div class="topo-pagina">
@@ -42,6 +54,7 @@
         </div>
       </div>
       <div id="ficha-final"></div>
+    </section>
     </section>
   </main>
 

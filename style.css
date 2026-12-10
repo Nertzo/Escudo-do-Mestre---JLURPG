@@ -18,9 +18,29 @@ header {
   gap: 8px;
 }
 
-header h1 { margin: 0; font-size: 1.3rem; }
-
 nav { display: flex; gap: 8px; }
+
+/* ---------- Sessões (botões do cabeçalho) ---------- */
+.secao-btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.secao-btn.ativo { background: #fff; color: #333; }
+
+.secao { display: none; }
+.secao.ativa { display: block; }
+
+/* Abas Criação de Ficha / Ficha Final, dentro de Ameaças */
+.nav-paginas { margin-bottom: 8px; }
+.nav-paginas .nav-btn { border-color: #333; color: #333; }
+.nav-paginas .nav-btn.ativo { background: #333; color: #fff; }
 
 .nav-btn {
   padding: 8px 14px;
@@ -162,7 +182,8 @@ main { max-width: 800px; margin: 0 auto; padding: 16px; }
 
 /* Impressão (alternativa quando o gerador de PDF não carrega) */
 @media print {
-  header, .btn-topo, #pagina-criacao { display: none !important; }
+  header, .nav-paginas, #secao-escudo, .btn-topo, #pagina-criacao { display: none !important; }
+  #secao-ameacas { display: block !important; }
   #pagina-ficha { display: block !important; }
   body { background: #fff; }
   .box, .entrada { break-inside: avoid; }

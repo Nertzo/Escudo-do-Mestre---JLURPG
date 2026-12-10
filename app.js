@@ -817,8 +817,31 @@ function formatarBonus(texto, prefixo = '') {
   return prefixo + (/^[+-]/.test(t) ? t : '+' + t);
 }
 
-// ================= Navegação entre páginas =================
+// ================= Navegação entre sessões (cabeçalho) =================
+// Sessões: "escudo" (Escudo do Mestre) e "ameacas" (Criação de Ficha + Ficha Final).
+function mostrarSecao(nome) {
+  document.querySelectorAll('.secao').forEach(s => s.classList.remove('ativa'));
+  document.querySelectorAll('.secao-btn').forEach(b => b.classList.remove('ativo'));
+  document.getElementById('secao-' + nome).classList.add('ativa');
+  document.querySelector(`.secao-btn[data-secao="${nome}"]`).classList.add('ativo');
+}
+
+document.querySelectorAll('.secao-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.secao === 'ameacas') {
+      // Volta para a página de Ameaças que estava aberta.
+      const atual = document.querySelector('#secao-ameacas .pagina.ativa');
+      mostrarPagina(atual ? atual.id.replace('pagina-', '') : 'criacao');
+    } else {
+      mostrarSecao(btn.dataset.secao);
+      location.hash = btn.dataset.secao;
+    }
+  });
+});
+
+// ================= Navegação entre páginas (dentro de Ameaças) =================
 function mostrarPagina(nome) {
+  mostrarSecao('ameacas');
   document.querySelectorAll('.pagina').forEach(p => p.classList.remove('ativa'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
   document.getElementById('pagina-' + nome).classList.add('ativa');
